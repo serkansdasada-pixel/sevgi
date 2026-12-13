@@ -99,15 +99,91 @@
       0%, 100% { opacity: 0.55; }
       50% { opacity: 0.95; }
     }
+
+    #introOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: radial-gradient(circle at center, #1b0618 0%, #05020a 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      cursor: pointer;
+      transition: opacity 0.8s ease, visibility 0.8s ease;
+    }
+
+    #introOverlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .intro-heart {
+      font-size: 54px;
+      animation: fadePulse 1.6s ease-in-out infinite;
+      filter: drop-shadow(0 0 20px rgba(255, 70, 140, 0.8));
+    }
+
+    .intro-title {
+      color: #ffe6f2;
+      font-family: Georgia, serif;
+      font-size: clamp(20px, 4vw, 30px);
+      letter-spacing: 0.08em;
+      text-align: center;
+      padding: 0 20px;
+      text-shadow: 0 0 18px rgba(255, 100, 160, 0.65);
+    }
+
+    .intro-hint {
+      color: rgba(255, 185, 215, 0.75);
+      font-size: 13px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      border: 1px solid rgba(255, 150, 200, 0.35);
+      padding: 8px 20px;
+      border-radius: 999px;
+      background: rgba(255, 80, 150, 0.12);
+    }
+
+    .love-note {
+      position: fixed;
+      pointer-events: none;
+      z-index: 50;
+      color: #fff0f7;
+      font-family: Georgia, serif;
+      font-size: 15px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(25, 8, 22, 0.72);
+      border: 1px solid rgba(255, 130, 190, 0.45);
+      box-shadow: 0 0 16px rgba(255, 80, 160, 0.4);
+      transform: translate(-50%, -50%);
+      animation: floatNote 2.4s ease-out forwards;
+      white-space: nowrap;
+    }
+
+    @keyframes floatNote {
+      0% { opacity: 0; transform: translate(-50%, -30%) scale(0.85); }
+      15% { opacity: 1; transform: translate(-50%, -60%) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -170%) scale(1.04); }
+    }
   </style>
 </head>
 <body>
+  <div id="introOverlay">
+    <div class="intro-heart">💖</div>
+    <div class="intro-title">Sevgi için küçük bir sürpriz...</div>
+    <div class="intro-hint">Dokun</div>
+  </div>
   <canvas id="c"></canvas>
 
   <div class="controls" id="controls">
     <button class="btn active" data-theme="crimson">Kızıl</button>
     <button class="btn" data-theme="cosmic">Kozmik</button>
     <button class="btn" data-theme="ice">Buz</button>
+    <button class="btn" data-theme="gold">Altın</button>
     <button class="btn" data-theme="rainbow">Gökkuşağı</button>
     <button class="btn" id="morphBtn">✨ Dönüştür</button>
     <button class="btn" id="soundBtn">🔇 Ses</button>
@@ -133,6 +209,7 @@
       crimson: { hueBase: 335, hueRange: 35, glow: '255, 30, 100', ribbon: '255, 130, 210' },
       cosmic: { hueBase: 270, hueRange: 55, glow: '170, 50, 255', ribbon: '220, 150, 255' },
       ice: { hueBase: 190, hueRange: 35, glow: '40, 190, 255', ribbon: '150, 235, 255' },
+      gold: { hueBase: 36, hueRange: 25, glow: '255, 200, 70', ribbon: '255, 225, 130' },
       rainbow: { hueBase: 0, hueRange: 360, glow: '255, 100, 180', ribbon: '255, 210, 150' }
     };
     let currentTheme = 'crimson';
@@ -268,12 +345,42 @@
       targetZoom = Math.max(0.55, Math.min(2.2, targetZoom));
     }, { passive: true });
 
-    // Tıklama Havai Fişek & Şok Dalgası
+    // Tıklama Havai Fişek, Aşk Notları & Şok Dalgası
+    const loveMessages = [
+      'İyi ki varsın Sevgi 💖',
+      'Seninle her an güzel ✨',
+      'Kalbim hep seninle 💓',
+      'Gülüşün dünyam 🌸',
+      'Sonsuza dek... 💫',
+      'En güzel hikayem sensin 🌹'
+    ];
+    let noteIndex = 0;
+
+    function spawnLoveNote(x, y) {
+      const note = document.createElement('div');
+      note.className = 'love-note';
+      note.textContent = loveMessages[noteIndex % loveMessages.length];
+      noteIndex++;
+      note.style.left = `${x}px`;
+      note.style.top = `${y}px`;
+      document.body.appendChild(note);
+      setTimeout(() => note.remove(), 2400);
+    }
+
+    const introOverlay = document.getElementById('introOverlay');
+    introOverlay.addEventListener('click', () => {
+      introOverlay.classList.add('hidden');
+      if (soundBtn && !soundBtn.classList.contains('active')) {
+        soundBtn.click();
+      }
+    });
+
     const fireworks = [];
     window.addEventListener('click', (e) => {
-      if (e.target.closest('#controls')) return;
+      if (e.target.closest('#controls') || e.target.closest('#introOverlay')) return;
       if (Math.abs(e.clientX - lastX) < 5 && Math.abs(e.clientY - lastY) < 5) {
         shockwave = 1;
+        spawnLoveNote(e.clientX, e.clientY);
         for (let i = 0; i < 28; i++) {
           const angle = (Math.PI * 2 * i) / 28 + Math.random() * 0.2;
           const speed = 2 + Math.random() * 5;
@@ -287,6 +394,27 @@
             hueOffset: Math.random() * 40
           });
         }
+      }
+    });
+
+    // Çift Tıklama: Kalp Şeklinde Havai Fişek Patlaması
+    window.addEventListener('dblclick', (e) => {
+      if (e.target.closest('#controls') || e.target.closest('#introOverlay')) return;
+      shockwave = 1.4;
+      for (let i = 0; i < 48; i++) {
+        const t = (Math.PI * 2 * i) / 48;
+        const hx = 16 * Math.pow(Math.sin(t), 3);
+        const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+        const speed = 0.24 + Math.random() * 0.08;
+        fireworks.push({
+          x: e.clientX,
+          y: e.clientY,
+          vx: hx * speed,
+          vy: hy * speed,
+          life: 1.2,
+          size: 2.2 + Math.random() * 2,
+          hueOffset: Math.random() * 50
+        });
       }
     });
 
